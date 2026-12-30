@@ -9,8 +9,7 @@ import android.view.*;
 import android.widget.*;
 import java.util.*;
 
-final class Shelf extends LinearLayout
-{
+final class Shelf extends LinearLayout {
   final Reader owner;
   final SharedPreferences prefs;
   final LinearLayout list;
@@ -18,8 +17,7 @@ final class Shelf extends LinearLayout
   int bookCount;
   Runnable cancelPending;
 
-  boolean cancelRemoval()
-  {
+  boolean cancelRemoval() {
     if (cancelPending == null)
       return false;
     cancelPending.run();
@@ -27,26 +25,23 @@ final class Shelf extends LinearLayout
     return true;
   }
 
-  TextView action(String title, boolean outlined)
-  {
+  TextView action(String title, boolean outlined) {
     TextView button = label(title, 14, outlined);
     button.setGravity(Gravity.CENTER);
     if (outlined) {
       android.graphics.drawable.GradientDrawable border =
-        new android.graphics.drawable.GradientDrawable();
+          new android.graphics.drawable.GradientDrawable();
       border.setStroke(dp(1), Color.BLACK);
       button.setBackground(border);
     }
     return button;
   }
 
-  int dp(int v)
-  {
+  int dp(int v) {
     return Math.round(v * getResources().getDisplayMetrics().density);
   }
 
-  TextView label(String s, int size, boolean bold)
-  {
+  TextView label(String s, int size, boolean bold) {
     TextView t = new TextView(owner);
     t.setText(s);
     t.setTextSize(size);
@@ -59,15 +54,13 @@ final class Shelf extends LinearLayout
     return t;
   }
 
-  void separator(int color)
-  {
+  void separator(int color) {
     View v = new View(owner);
     v.setBackgroundColor(color);
     list.addView(v, -1, 1);
   }
 
-  Shelf(Reader r, String importStatus)
-  {
+  Shelf(Reader r, String importStatus) {
     super(r);
     owner = r;
     prefs = r.prefs;
@@ -94,27 +87,23 @@ final class Shelf extends LinearLayout
     list.setOrientation(VERTICAL);
     scroll.addView(list);
     addView(scroll, -1, 0);
-    ((LayoutParams)scroll.getLayoutParams()).weight = 1;
+    ((LayoutParams) scroll.getLayoutParams()).weight = 1;
 
     ArrayList<String> keys = new ArrayList<>();
     Map<String, ?> all = prefs.getAll();
     // 阅读位置和方向都用整数保存，只有文档本身的键才对应书架条目。
     for (String k : all.keySet())
-      if (k.startsWith("content://") && !k.endsWith("#direction") &&
-          !k.endsWith("#spreadDirection") && all.get(k) instanceof Integer &&
-          !prefs.getBoolean(k + "#removed", false))
+      if (k.startsWith("content://") && !k.endsWith("#direction") && !k.endsWith("#spreadDirection")
+          && all.get(k) instanceof Integer && !prefs.getBoolean(k + "#removed", false))
         keys.add(k);
-    keys.sort((a, b)
-                -> Long.compare(prefs.getLong(b + "#date", 0),
-                                prefs.getLong(a + "#date", 0)));
+    keys.sort((a, b) -> Long.compare(prefs.getLong(b + "#date", 0), prefs.getLong(a + "#date", 0)));
 
     bookCount = keys.size();
     summary = label("最近阅读    ·    " + bookCount + " 本", 13, false);
     list.addView(summary, -1, dp(44));
     if (!importStatus.isEmpty())
       list.addView(label(importStatus, 13, false), -1, dp(32));
-    for (String k : keys)
-      row(k);
+    for (String k : keys) row(k);
 
     if (keys.isEmpty()) {
       TextView empty = label("点击添加本地 PDF、EPUB 或 TXT", 15, false);
@@ -124,16 +113,11 @@ final class Shelf extends LinearLayout
     }
   }
 
-  void row(String k)
-  {
+  void row(String k) {
     String name = prefs.getString(k + "#name", null);
     if (name == null)
       try (Cursor c = owner.getContentResolver().query(
-             Uri.parse(k),
-             new String[] { OpenableColumns.DISPLAY_NAME },
-             null,
-             null,
-             null)) {
+               Uri.parse(k), new String[] {OpenableColumns.DISPLAY_NAME}, null, null, null)) {
         if (c != null && c.moveToFirst())
           name = c.getString(0);
       } catch (Exception ignored) {
@@ -142,8 +126,7 @@ final class Shelf extends LinearLayout
       name = "无法访问的文档";
 
     String title = name.replaceFirst("(?i)\\.(epub|txt|pdf)$", "");
-    String ext =
-      name.contains(".")
+    String ext = name.contains(".")
         ? name.substring(name.lastIndexOf('.') + 1).toUpperCase(Locale.ROOT)
         : "文档";
 
@@ -152,7 +135,7 @@ final class Shelf extends LinearLayout
     TextView cover = label(ext, 12, true);
     cover.setGravity(Gravity.CENTER);
     android.graphics.drawable.GradientDrawable bg =
-      new android.graphics.drawable.GradientDrawable();
+        new android.graphics.drawable.GradientDrawable();
     bg.setColor(0xfff3f3f3);
     bg.setStroke(2, Color.BLACK);
     cover.setBackground(bg);
@@ -164,8 +147,8 @@ final class Shelf extends LinearLayout
     details.addView(label(title, 17, true), -1, dp(31));
     int marks = prefs.getStringSet(k + "#marks", Collections.emptySet()).size();
     String progress = prefs.getString(k + "#progress", "已读");
-    TextView status = label(
-      progress + (marks > 0 ? "    ·    " + marks + " 个书签" : ""), 13, false);
+    TextView status =
+        label(progress + (marks > 0 ? "    ·    " + marks + " 个书签" : ""), 13, false);
     details.addView(status, -1, dp(26));
     row.addView(details, new LayoutParams(0, -2, 1));
 
@@ -192,8 +175,7 @@ final class Shelf extends LinearLayout
       row.addView(remove, dp(86), dp(44));
       row.addView(cancel, dp(56), dp(48));
 
-      cancelPending = () ->
-      {
+      cancelPending = () -> {
         row.removeView(remove);
         row.removeView(cancel);
         more.setVisibility(VISIBLE);

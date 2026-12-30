@@ -15,8 +15,7 @@ import java.util.*;
 import java.util.concurrent.*;
 
 /** 管理书籍和阅读位置。内层 Paper 负责绘制页面、菜单和处理触摸。 */
-public class Reader extends Activity
-{
+public class Reader extends Activity {
   private static final int REQUEST_BOOKS = 1;
   private static final int REQUEST_SETTINGS = 2;
 
@@ -65,10 +64,12 @@ public class Reader extends Activity
   int readingAnchor;
   long reflowStarted;
 
-  int clamp(int n, int lo, int hi) { return Math.max(lo, Math.min(hi, n)); }
+  int clamp(int n, int lo, int hi) {
+    return Math.max(lo, Math.min(hi, n));
+  }
 
-  @Override public void onCreate(Bundle state)
-  {
+  @Override
+  public void onCreate(Bundle state) {
     super.onCreate(state);
     prefs = getSharedPreferences("ink", 0);
     type = new Typeset(prefs);
@@ -92,8 +93,7 @@ public class Reader extends Activity
       }
     }
     if (u != null) {
-      if ((getIntent().getFlags() &
-           Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION) != 0) {
+      if ((getIntent().getFlags() & Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION) != 0) {
         try {
           store.takePermission(u);
         } catch (SecurityException ignored) {
@@ -109,12 +109,11 @@ public class Reader extends Activity
   int contrast, pdfContrast;
   PdfLayout pdfLayout = PdfLayout.normal();
 
-  void turn(int direction)
-  {
+  void turn(int direction) {
     if (book.pdf != null && pdfLayout.kind == PdfLayout.COLUMNS) {
       // 每页按左、右两栏编号，跨页翻栏时仍能用同一套前进和后退逻辑。
-      int next = page * 2 + pdfLayout.column +
-                 direction * (prefs.getBoolean("reverse", false) ? -1 : 1);
+      int next =
+          page * 2 + pdfLayout.column + direction * (prefs.getBoolean("reverse", false) ? -1 : 1);
       if (next < 0 || next >= 2 * book.count)
         return;
       pdfLayout = new PdfLayout(PdfLayout.COLUMNS, next % 2, pdfLayout.margins);
@@ -131,50 +130,41 @@ public class Reader extends Activity
     go(page + step * delta);
   }
 
-  void readingSettings()
-  {
+  void readingSettings() {
     mode = READING;
     paper.invalidate();
-    startActivityForResult(new Intent(this, ReadingSettings.class),
-                           REQUEST_SETTINGS);
+    startActivityForResult(new Intent(this, ReadingSettings.class), REQUEST_SETTINGS);
   }
 
-  static final int[] ORIENTATIONS = {
-    ActivityInfo.SCREEN_ORIENTATION_PORTRAIT,
-    ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE,
-    ActivityInfo.SCREEN_ORIENTATION_REVERSE_PORTRAIT,
-    ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE
-  };
+  static final int[] ORIENTATIONS = {ActivityInfo.SCREEN_ORIENTATION_PORTRAIT,
+      ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE, ActivityInfo.SCREEN_ORIENTATION_REVERSE_PORTRAIT,
+      ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE};
   int direction;
 
-  void orient(int index)
-  {
+  void orient(int index) {
     int target = ORIENTATIONS[index];
     if (getRequestedOrientation() != target)
       setRequestedOrientation(target);
   }
 
-  void applyBookDirection()
-  {
+  void applyBookDirection() {
     // 双页横屏单独记忆，退出双页后仍能恢复这本书的单页方向。
     int chosen = prefs.getInt(key + "#direction", 0);
-    direction =
-      book.pdf != null && spread
+    direction = book.pdf != null && spread
         ? prefs.getInt(key + "#spreadDirection", (chosen % 2 == 1 ? chosen : 1))
         : chosen;
     orient(direction);
   }
 
-  void selectDirection(int index)
-  {
+  void selectDirection(int index) {
     mode = READING;
     boolean leaveSpread = book.pdf != null && spread && index % 2 == 0;
     if (leaveSpread)
       spread = false;
     boolean doublePdf = book.pdf != null && spread;
 
-    SharedPreferences.Editor edit = prefs.edit().putInt(
-      key + (doublePdf ? "#spreadDirection" : "#direction"), index);
+    SharedPreferences.Editor edit =
+        prefs.edit().putInt(key + (doublePdf ? "#spreadDirection" : "#direction"), index);
     if (leaveSpread)
       edit.putBoolean(key + "#spread", false);
     if (index % 2 == 1)
@@ -190,10 +180,11 @@ public class Reader extends Activity
       paper.invalidate();
   }
 
-  void shelf() { shelf(""); }
+  void shelf() {
+    shelf("");
+  }
 
-  void shelf(String status)
-  {
+  void shelf(String status) {
     layoutGeneration++;
     if (outlineTask != null)
       outlineTask.cancel(true);
@@ -214,14 +205,12 @@ public class Reader extends Activity
     showShelf(status);
   }
 
-  void showShelf(String status)
-  {
+  void showShelf(String status) {
     activeShelf = new Shelf(this, status);
     setContentView(activeShelf);
   }
 
-  void back()
-  {
+  void back() {
     if (onShelf) {
       if (activeShelf != null && activeShelf.cancelRemoval())
         return;
@@ -250,40 +239,39 @@ public class Reader extends Activity
       shelf();
   }
 
-  void immersive() { getWindow().getDecorView().setSystemUiVisibility(5894); }
+  void immersive() {
+    getWindow().getDecorView().setSystemUiVisibility(5894);
+  }
 
-  @Override public void onWindowFocusChanged(boolean has)
-  {
+  @Override
+  public void onWindowFocusChanged(boolean has) {
     super.onWindowFocusChanged(has);
     if (has)
       immersive();
   }
 
-  void pick()
-  {
+  void pick() {
     Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT)
-                 .addCategory(Intent.CATEGORY_OPENABLE)
-                 .setType("*/*");
+                   .addCategory(Intent.CATEGORY_OPENABLE)
+                   .setType("*/*");
     i.putExtra(Intent.EXTRA_MIME_TYPES,
-               new String[] { "application/pdf",
-                              "text/plain",
-                              "application/epub+zip",
-                              "application/octet-stream" });
+        new String[] {
+            "application/pdf", "text/plain", "application/epub+zip", "application/octet-stream"});
     i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
     i.putExtra(android.provider.DocumentsContract.EXTRA_INITIAL_URI,
-               android.provider.DocumentsContract.buildDocumentUri(
-                 "com.android.externalstorage.documents", "primary:Documents"));
+        android.provider.DocumentsContract.buildDocumentUri(
+            "com.android.externalstorage.documents", "primary:Documents"));
     startActivityForResult(i, REQUEST_BOOKS);
   }
 
-  @Override protected void onActivityResult(int req, int code, Intent i)
-  {
+  @Override
+  protected void onActivityResult(int req, int code, Intent i) {
     super.onActivityResult(req, code, i);
     if (req == REQUEST_SETTINGS) {
-      if (book != null && !loading &&
-          book.height !=
-            paper.getHeight() -
-              (prefs.getBoolean("footer", true) ? Math.round(20 * paper.u) : 0))
+      if (book != null && !loading
+          && book.height
+              != paper.getHeight()
+                  - (prefs.getBoolean("footer", true) ? Math.round(20 * paper.u) : 0))
         reflow(readingAnchor);
       else
         paper.invalidate();
@@ -295,8 +283,7 @@ public class Reader extends Activity
     LinkedHashSet<Uri> files = new LinkedHashSet<>();
     ClipData clip = i.getClipData();
     if (clip != null)
-      for (int j = 0; j < clip.getItemCount(); j++)
-        files.add(clip.getItemAt(j).getUri());
+      for (int j = 0; j < clip.getItemCount(); j++) files.add(clip.getItemAt(j).getUri());
     else if (i.getData() != null)
       files.add(i.getData());
     files.remove(null);
@@ -317,8 +304,7 @@ public class Reader extends Activity
   }
 
   // 批量导入逐本验证，不与当前页面的渲染队列争用同一线程。
-  void importBooks(Set<Uri> files, boolean recovery)
-  {
+  void importBooks(Set<Uri> files, boolean recovery) {
     int accepted = 0;
     long date = System.currentTimeMillis();
     for (Uri uri : files) {
@@ -327,41 +313,37 @@ public class Reader extends Activity
       if (store.register(uri, recovery, date--, () -> destroyed))
         accepted++;
     }
+
     if (destroyed)
       return;
     if (recovery)
       prefs.edit().putBoolean("grantsChecked", true).apply();
     if (recovery && accepted == 0)
       return;
-    String result = (recovery ? "已恢复 " : "已加入书架 ") + accepted + " 本" +
-                    (accepted == files.size()
-                       ? ""
-                       : "，跳过 " + (files.size() - accepted) + " 本");
+
+    String result = (recovery ? "已恢复 " : "已加入书架 ") + accepted + " 本"
+        + (accepted == files.size() ? "" : "，跳过 " + (files.size() - accepted) + " 本");
     runOnUiThread(() -> {
       if (!destroyed && onShelf)
         showShelf(result);
     });
   }
 
-  void failed(int token, Throwable error)
-  {
+  void failed(int token, Throwable error) {
     android.util.Log.e("Ink", "Reading failed", error);
     runOnUiThread(() -> {
       if (isDestroyed() || revision != token)
         return;
       loading = false;
       String reason = error instanceof BookCache.Limit ? error.getMessage()
-                      : error instanceof SecurityException
-                        ? "文件授权失效，请重新选择文件"
-                      : error instanceof OutOfMemoryError
-                        ? "内存不足，无法加载这本书"
-                        : "无法读取文件，请检查格式或重新选择";
+          : error instanceof SecurityException         ? "文件授权失效，请重新选择文件"
+          : error instanceof OutOfMemoryError          ? "内存不足，无法加载这本书"
+                                                       : "无法读取文件，请检查格式或重新选择";
       shelf(reason);
     });
   }
 
-  void open(Uri u)
-  {
+  void open(Uri u) {
     if (!"content".equals(u.getScheme()))
       return;
 
@@ -397,8 +379,7 @@ public class Reader extends Activity
           return;
         Book b = store.read(u, () -> revision != token);
         android.util.Log.i(
-          "Ink",
-          "Parsed in " + (SystemClock.elapsedRealtime() - openedAt) + " ms");
+            "Ink", "Parsed in " + (SystemClock.elapsedRealtime() - openedAt) + " ms");
 
         runOnUiThread(() -> {
           if (isDestroyed() || revision != token) {
@@ -416,8 +397,7 @@ public class Reader extends Activity
           zoom = 1;
           if (b.pdf != null) {
             pdfLayout = PdfLayout.restore(prefs, key, spread);
-            zoom =
-              Math.max(1f, Math.min(3f, prefs.getFloat(key + "#pdfZoom", 1f)));
+            zoom = Math.max(1f, Math.min(3f, prefs.getFloat(key + "#pdfZoom", 1f)));
           }
           dx = dy = 0;
 
@@ -430,10 +410,11 @@ public class Reader extends Activity
     });
   }
 
-  void reflow(int anchor) { reflow(anchor, READING); }
+  void reflow(int anchor) {
+    reflow(anchor, READING);
+  }
 
-  void reflow(int anchor, int panel)
-  {
+  void reflow(int anchor, int panel) {
     if (isDestroyed() || book == null)
       return;
     int w = paper.getWidth(), h = paper.getHeight();
@@ -462,12 +443,9 @@ public class Reader extends Activity
         return;
       Book.PageIndex next;
       try {
-        next = b.paginate(
-          spread ? (w - 2) / 2 : w,
-          h - (prefs.getBoolean("footer", true) ? Math.round(20 * unit) : 0),
-          spread ? unit * .78f : unit,
-          config,
-          anchor);
+        next = b.paginate(spread ? (w - 2) / 2 : w,
+            h - (prefs.getBoolean("footer", true) ? Math.round(20 * unit) : 0),
+            spread ? unit * .78f : unit, config, anchor);
       } catch (RuntimeException | OutOfMemoryError ex) {
         failed(token, ex);
         return;
@@ -497,8 +475,7 @@ public class Reader extends Activity
 
   // 每次只处理一个章节，让翻页和字号变更可插队，同一时刻只有工作线程接触 ZIP
   // 和排版缓存。
-  void completePages(Book target, int generation, int start)
-  {
+  void completePages(Book target, int generation, int start) {
     if (generation != layoutGeneration || book != target || isDestroyed())
       return;
     work.execute(() -> {
@@ -506,8 +483,7 @@ public class Reader extends Activity
         return;
       try {
         int i = start;
-        while (i < target.breaks.length && target.breaks[i] != null)
-          i++;
+        while (i < target.breaks.length && target.breaks[i] != null) i++;
         if (i < target.breaks.length) {
           target.measureChapter(i);
           final int next = i + 1;
@@ -536,11 +512,10 @@ public class Reader extends Activity
   }
 
   // 分页尚未完成时，按原始锚点排版目标章节，不能拿预估页码反推字符位置。
-  void jumpToEntry(Book.Entry entry, int panel)
-  {
-    if (entry.anchor >= 0 &&
-        (book.pending(entry.page) || (spread && entry.page + 1 < book.count &&
-                                      book.pending(entry.page + 1)))) {
+  void jumpToEntry(Book.Entry entry, int panel) {
+    if (entry.anchor >= 0
+        && (book.pending(entry.page)
+            || (spread && entry.page + 1 < book.count && book.pending(entry.page + 1)))) {
       reflow(entry.anchor, panel);
       return;
     }
@@ -549,16 +524,16 @@ public class Reader extends Activity
     paper.invalidate();
   }
 
-  void go(int p) { go(p, -1); }
+  void go(int p) {
+    go(p, -1);
+  }
 
-  void go(int p, int exactAnchor)
-  {
+  void go(int p, int exactAnchor) {
     int targetPage = clamp(p, 0, book.count - 1);
-    if (book.pending(targetPage) || (spread && targetPage + 1 < book.count &&
-                                     book.pending(targetPage + 1))) {
+    if (book.pending(targetPage)
+        || (spread && targetPage + 1 < book.count && book.pending(targetPage + 1))) {
       int anchor = book.anchor(targetPage);
-      if (targetPage == page - 1 && book.pending(targetPage) &&
-          page < book.count)
+      if (targetPage == page - 1 && book.pending(targetPage) && page < book.count)
         anchor = book.anchor(page) - 1;
       reflow(Math.max(0, anchor));
       return;
@@ -574,77 +549,60 @@ public class Reader extends Activity
     mode = READING;
     int token = ++revision;
     Book b = book;
-    renderer.request(
-      b,
-      page,
-      spread,
-      zoom,
-      dx,
-      dy,
-      pdfLayout,
-      pdfContrast,
-      ()
-        -> revision == token,
-      new PageRenderer.Result() {
-        @Override public void ready(Bitmap left, Bitmap right)
-        {
-          paper.last = left;
-          paper.second = right;
-          if (b.pdf != null)
-            pdfLayout.save(prefs, key, zoom);
-          store.displayed(
-            key, b, page, readingAnchor, bookmarks, awaitingFirstPage);
-          if (reflowStarted > 0) {
-            android.util.Log.i(
-              "Ink",
-              "Current chapter ready in " +
-                (SystemClock.elapsedRealtime() - reflowStarted) + " ms");
-            reflowStarted = 0;
+
+    renderer.request(b, page, spread, zoom, dx, dy, pdfLayout, pdfContrast,
+        () -> revision == token, new PageRenderer.Result() {
+          @Override
+          public void ready(Bitmap left, Bitmap right) {
+            paper.last = left;
+            paper.second = right;
+            if (b.pdf != null)
+              pdfLayout.save(prefs, key, zoom);
+            store.displayed(key, b, page, readingAnchor, bookmarks, awaitingFirstPage);
+
+            if (reflowStarted > 0) {
+              android.util.Log.i("Ink",
+                  "Current chapter ready in " + (SystemClock.elapsedRealtime() - reflowStarted)
+                      + " ms");
+              reflowStarted = 0;
+            }
+
+            if (awaitingFirstPage) {
+              android.util.Log.i("Ink",
+                  "First page ready in " + (SystemClock.elapsedRealtime() - openedAt)
+                      + " ms; pages=" + book.count);
+              awaitingFirstPage = false;
+            }
+            paper.invalidate();
           }
-          if (awaitingFirstPage) {
-            android.util.Log.i("Ink",
-                               "First page ready in " +
-                                 (SystemClock.elapsedRealtime() - openedAt) +
-                                 " ms; pages=" + book.count);
-            awaitingFirstPage = false;
+
+          @Override
+          public void failed(boolean rightPage, Throwable error) {
+            if (rightPage) {
+              // 右页失败时保留左页的阅读位置，退出双页以避免下次开书重复失败。
+              android.util.Log.w("Ink", "Unable to render right page; retrying single page", error);
+              spread = false;
+              prefs.edit().putBoolean(key + "#spread", false).apply();
+              applyBookDirection();
+              reflow(readingAnchor);
+            } else
+              Reader.this.failed(token, error);
           }
-          paper.invalidate();
-        }
-        @Override public void failed(boolean rightPage, Throwable error)
-        {
-          if (rightPage) {
-            // 右页失败时保留左页的阅读位置，退出双页以避免下次开书重复失败。
-            android.util.Log.w(
-              "Ink",
-              "Unable to render right page; retrying single page",
-              error);
-            spread = false;
-            prefs.edit().putBoolean(key + "#spread", false).apply();
-            applyBookDirection();
-            reflow(readingAnchor);
-          } else
-            Reader.this.failed(token, error);
-        }
-      });
+        });
   }
 
-  boolean marked()
-  {
+  boolean marked() {
     return bookmarks.containsPage(book.anchor(page), book.endAnchor(page));
   }
 
-  void mark()
-  {
+  void mark() {
     bookmarks.toggle(book.anchor(page), book.endAnchor(page), readingAnchor);
-    prefs.edit()
-      .putStringSet(key + "#marks", bookmarks.encode(book.positions))
-      .apply();
+    prefs.edit().putStringSet(key + "#marks", bookmarks.encode(book.positions)).apply();
     paper.invalidate();
   }
 
   // 父标题、子标题可能指向同一页。快速翻章时跳过同页项，避免反复跳回原页。
-  void adjacentChapter(int step)
-  {
+  void adjacentChapter(int step) {
     int start = current();
     int from = book.entries.get(start).page;
     if (page < from) {
@@ -663,8 +621,7 @@ public class Reader extends Activity
       jumpToEntry(book.entries.get(0), QUICK_JUMP);
   }
 
-  int current()
-  {
+  int current() {
     int i = 0;
     for (int j = 0; j < book.entries.size(); j++)
       if (book.entries.get(j).page <= page)
@@ -672,8 +629,7 @@ public class Reader extends Activity
     return i;
   }
 
-  void toc(boolean bookmarks)
-  {
+  void toc(boolean bookmarks) {
     if (!bookmarks && book.pdf != null && !book.outlineRequested) {
       Book target = book;
       Uri uri = Uri.parse(key);
@@ -682,8 +638,8 @@ public class Reader extends Activity
       outlineTask = outlineWorker.submit(() -> {
         List<Book.Entry> parsed = new ArrayList<>();
         try {
-          parsed.addAll(target.readOutline(
-            getContentResolver(), uri, BookCache.directory(getCacheDir())));
+          parsed.addAll(
+              target.readOutline(getContentResolver(), uri, BookCache.directory(getCacheDir())));
         } catch (Exception | LinkageError | OutOfMemoryError ex) {
           android.util.Log.w("Ink", "Using page navigation", ex);
         }
@@ -713,14 +669,12 @@ public class Reader extends Activity
     paper.invalidate();
   }
 
-  @Override public boolean onKeyDown(int k, KeyEvent e)
-  {
+  @Override
+  public boolean onKeyDown(int k, KeyEvent e) {
     if (!onShelf && book != null && !loading) {
       if ((k == 24 || k == 25) && !prefs.getBoolean("volume", true))
         return super.onKeyDown(k, e);
-      int n = (k == 24 || k == 92 || k == 21)   ? -1
-              : (k == 25 || k == 93 || k == 22) ? 1
-                                                : 0;
+      int n = (k == 24 || k == 92 || k == 21) ? -1 : (k == 25 || k == 93 || k == 22) ? 1 : 0;
       if (n != 0) {
         if (mode == CONTENTS) {
           if (paper.tocLayout.editing)
@@ -735,10 +689,13 @@ public class Reader extends Activity
     return super.onKeyDown(k, e);
   }
 
-  @Override public void onBackPressed() { back(); }
+  @Override
+  public void onBackPressed() {
+    back();
+  }
 
-  @Override public void onDestroy()
-  {
+  @Override
+  public void onDestroy() {
     layoutGeneration++;
     revision++;
     Book b = book;
@@ -751,27 +708,21 @@ public class Reader extends Activity
     super.onDestroy();
   }
 
-  class Paper extends View
-  {
+  class Paper extends View {
     Bitmap last, second;
     int preview = -1;
     final Paint ink = new Paint();
 
-    void tone()
-    {
-      int contrast =
-        book != null && book.pdf != null ? 2 : Reader.this.contrast;
-      float gain = new float[] { .65f, .82f, 1f, 1.35f, 1.8f }[contrast],
-            offset = 128 * (1 - gain);
+    void tone() {
+      int contrast = book != null && book.pdf != null ? 2 : Reader.this.contrast;
+      float gain = new float[] {.65f, .82f, 1f, 1.35f, 1.8f}[contrast], offset = 128 * (1 - gain);
       ink.setColorFilter(contrast == 2
-                           ? null
-                           : new ColorMatrixColorFilter(new float[] {
-                               gain, 0, 0,    0, offset, 0, gain, 0, 0, offset,
-                               0,    0, gain, 0, offset, 0, 0,    0, 1, 0 }));
+              ? null
+              : new ColorMatrixColorFilter(new float[] {gain, 0, 0, 0, offset, 0, gain, 0, 0,
+                    offset, 0, 0, gain, 0, offset, 0, 0, 0, 1, 0}));
     }
 
-    void spread()
-    {
+    void spread() {
       spread = !spread;
       prefs.edit().putBoolean(key + "#spread", spread).apply();
       zoom = 1;
@@ -784,47 +735,42 @@ public class Reader extends Activity
         reflow(readingAnchor, STYLE);
     }
 
-    void contrast()
-    {
-      String[] names = { "柔和", "偏淡", "标准", "增强", "高对比" };
+    void contrast() {
+      String[] names = {"柔和", "偏淡", "标准", "增强", "高对比"};
       new AlertDialog.Builder(Reader.this)
-        .setTitle("对比度")
-        .setSingleChoiceItems(names,
-                              contrast,
-                              (dialog, index) -> {
-                                contrast = index;
-                                prefs.edit().putInt("contrast", index).apply();
-                                tone();
-                                invalidate();
-                                dialog.dismiss();
-                              })
-        .show();
+          .setTitle("对比度")
+          .setSingleChoiceItems(names, contrast,
+              (dialog, index) -> {
+                contrast = index;
+                prefs.edit().putInt("contrast", index).apply();
+                tone();
+                invalidate();
+                dialog.dismiss();
+              })
+          .show();
     }
 
-    void jump()
-    {
+    void jump() {
       EditText n = new EditText(Reader.this);
       n.setInputType(InputType.TYPE_CLASS_NUMBER);
       n.setText("" + (page + 1));
       n.selectAll();
 
       new AlertDialog.Builder(Reader.this)
-        .setTitle("跳页  1 – " + book.count)
-        .setView(n)
-        .setPositiveButton("跳转",
-                           (dialog, v) -> {
-                             try {
-                               fast(Integer.parseInt(n.getText().toString()) -
-                                    1);
-                             } catch (NumberFormatException ignored) {
-                             }
-                           })
-        .setNegativeButton("取消", null)
-        .show();
+          .setTitle("跳页  1 – " + book.count)
+          .setView(n)
+          .setPositiveButton("跳转",
+              (dialog, v) -> {
+                try {
+                  fast(Integer.parseInt(n.getText().toString()) - 1);
+                } catch (NumberFormatException ignored) {
+                }
+              })
+          .setNegativeButton("取消", null)
+          .show();
     }
 
-    void returnToJumpStart()
-    {
+    void returnToJumpStart() {
       if (book.pending(book.locate(jumpStartAnchor)))
         reflow(jumpStartAnchor, QUICK_JUMP);
       else {
@@ -834,8 +780,7 @@ public class Reader extends Activity
       }
     }
 
-    void fast(int target)
-    {
+    void fast(int target) {
       go(target);
       mode = QUICK_JUMP;
       invalidate();
@@ -849,69 +794,50 @@ public class Reader extends Activity
     TocLayout tocLayout;
     Map<Integer, Drawable> icons = new HashMap<>();
 
-    Paper()
-    {
+    Paper() {
       super(Reader.this);
       tone();
       setBackgroundColor(Color.WHITE);
     }
 
-    void rect(float l, float t, float r, float b, int color)
-    {
+    void rect(float l, float t, float r, float b, int color) {
       pen.setColor(color);
       c.drawRect(l, t, r, b, pen);
     }
 
-    void line(float x, float y, float xx, float yy)
-    {
+    void line(float x, float y, float xx, float yy) {
       pen.setColor(Color.BLACK);
       pen.setStrokeWidth(.8f);
       c.drawLine(x, y, xx, yy, pen);
     }
 
-    void label(String s,
-               float x,
-               float y,
-               float size,
-               float width,
-               boolean bold,
-               Paint.Align align)
-    {
+    void label(
+        String s, float x, float y, float size, float width, boolean bold, Paint.Align align) {
       text.setTextSize(size);
       text.setFakeBoldText(bold);
       text.setTextAlign(align);
       c.drawText(
-        TextUtils
-          .ellipsize(s == null ? "" : s, text, width, TextUtils.TruncateAt.END)
-          .toString(),
-        x,
-        y - (text.ascent() + text.descent()) / 2,
-        text);
+          TextUtils.ellipsize(s == null ? "" : s, text, width, TextUtils.TruncateAt.END).toString(),
+          x, y - (text.ascent() + text.descent()) / 2, text);
     }
 
-    void mid(String s, float x, float y, float sz, float width)
-    {
+    void mid(String s, float x, float y, float sz, float width) {
       label(s, x, y, sz, width, false, Paint.Align.CENTER);
     }
 
-    void icon(int id, float x, float y, float height)
-    {
-      Drawable icon =
-        icons.computeIfAbsent(id, key -> getDrawable(key).mutate());
-      float width =
-        height * icon.getIntrinsicWidth() / icon.getIntrinsicHeight();
+    void icon(int id, float x, float y, float height) {
+      Drawable icon = icons.computeIfAbsent(id, key -> getDrawable(key).mutate());
+      float width = height * icon.getIntrinsicWidth() / icon.getIntrinsicHeight();
       icon.setAlpha(spread && id == R.drawable.pdf_columns ? 65 : 255);
-      icon.setBounds(Math.round(x - width / 2),
-                     Math.round(y - height / 2),
-                     Math.round(x + width / 2),
-                     Math.round(y + height / 2));
+      icon.setBounds(Math.round(x - width / 2), Math.round(y - height / 2),
+          Math.round(x + width / 2), Math.round(y + height / 2));
       icon.draw(c);
     }
 
     // 菜单以 525 个逻辑单位为一屏宽。绘图时乘以 u，触摸时除以
     // u，正文位图直接使用像素。
-    @Override protected void onSizeChanged(int w, int hh, int ow, int oh)
-    {
+    @Override
+    protected void onSizeChanged(int w, int hh, int ow, int oh) {
       u = w / 525f;
       h = hh / u;
       tocLayout = new TocLayout(prefs, h);
@@ -919,8 +845,8 @@ public class Reader extends Activity
         reflow(readingAnchor);
     }
 
-    @Override protected void onDraw(Canvas canvas)
-    {
+    @Override
+    protected void onDraw(Canvas canvas) {
       c = canvas;
       if (loading && last != null) {
         c.drawBitmap(last, 0, 0, null);
@@ -960,36 +886,22 @@ public class Reader extends Activity
       c.scale(u, u);
       int now = current();
       Book.Entry entry = book.entries.get(now);
-      int end = now + 1 < book.entries.size() ? book.entries.get(now + 1).page
-                                              : book.count;
+      int end = now + 1 < book.entries.size() ? book.entries.get(now + 1).page : book.count;
       if (prefs.getBoolean("footer", true)) {
-        int bat = ((BatteryManager)getSystemService(BATTERY_SERVICE))
-                    .getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);
-        mid(android.text.format.DateFormat.format("HH:mm",
-                                                  System.currentTimeMillis()) +
-              "  " + bat + "%",
-            39,
-            h - 9,
-            10,
-            76);
+        int bat = ((BatteryManager) getSystemService(BATTERY_SERVICE))
+                      .getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);
+        mid(android.text.format.DateFormat.format("HH:mm", System.currentTimeMillis()) + "  " + bat
+                + "%",
+            39, h - 9, 10, 76);
         if (page < entry.page)
           mid(book.title, 262, h - 9, 10, 336);
         else
-          mid(entry.name + "  (" + (page - entry.page + 1) + "/" +
-                Math.max(1, end - entry.page) + ")",
-              262,
-              h - 9,
-              10,
-              336);
-        label((page + 1) +
-                (spread && page + 1 < book.count ? "–" + (page + 2) : "") +
-                " / " + book.totalLabel(),
-              514,
-              h - 9,
-              10,
-              88,
-              false,
-              Paint.Align.RIGHT);
+          mid(entry.name + "  (" + (page - entry.page + 1) + "/" + Math.max(1, end - entry.page)
+                  + ")",
+              262, h - 9, 10, 336);
+        label((page + 1) + (spread && page + 1 < book.count ? "–" + (page + 2) : "") + " / "
+                + book.totalLabel(),
+            514, h - 9, 10, 88, false, Paint.Align.RIGHT);
       }
 
       if (marked())
@@ -1021,38 +933,37 @@ public class Reader extends Activity
         toolbar();
     }
 
-    boolean wide() { return h < 525 && book != null && book.pdf != null; }
+    boolean wide() {
+      return h < 525 && book != null && book.pdf != null;
+    }
 
-    float headerHeight() { return wide() ? 26 : 36; }
+    float headerHeight() {
+      return wide() ? 26 : 36;
+    }
 
-    static final float WIDE_BAR = 32, WIDE_PANEL = 68, CELL = 35,
-                       TONE_START = 44, LAYOUT_START = 305;
+    static final float WIDE_BAR = 32, WIDE_PANEL = 68, CELL = 35, TONE_START = 44,
+                       LAYOUT_START = 305;
     static final float TRACK_LEFT = 112, TRACK_RIGHT = 491;
-    final String[] tones = { "浅", "较浅", "原始", "较深", "深", "⋮" };
+    final String[] tones = {"浅", "较浅", "原始", "较深", "深", "⋮"};
 
-    void header()
-    {
+    void header() {
       float height = headerHeight(), center = height / 2, sz = wide() ? 10 : 13;
       rect(0, 0, 525, height, -1);
       line(0, height, 525, height);
       mid("〈", 17, center, sz + 2, 30);
 
       text.setTextSize(sz);
-      String suffix = String.format(
-        Locale.ROOT, "（已读 %.2f%%）", 100f * (page + 1) / book.count);
-      String title = TextUtils
-                       .ellipsize(book.title,
-                                  text,
-                                  375 - text.measureText(suffix),
-                                  TextUtils.TruncateAt.END)
-                       .toString();
+      String suffix = String.format(Locale.ROOT, "（已读 %.2f%%）", 100f * (page + 1) / book.count);
+      String title =
+          TextUtils
+              .ellipsize(book.title, text, 375 - text.measureText(suffix), TextUtils.TruncateAt.END)
+              .toString();
       label(title + suffix, 32, center, sz, 383, false, Paint.Align.LEFT);
       mid("书架", 451, center, sz, 47);
       icon(R.drawable.ic_nr, 502, center, sz + 3);
     }
 
-    void wideMenu(Book.Entry chapter)
-    {
+    void wideMenu(Book.Entry chapter) {
       header();
       float bottom = h - WIDE_BAR;
       if (mode == QUICK_JUMP) {
@@ -1070,8 +981,7 @@ public class Reader extends Activity
         mid("≫", 510, y, 15, 28);
 
         line(TRACK_LEFT, y, TRACK_RIGHT, y);
-        float x = TRACK_LEFT + (TRACK_RIGHT - TRACK_LEFT) * target /
-                                 Math.max(1, book.count - 1);
+        float x = TRACK_LEFT + (TRACK_RIGHT - TRACK_LEFT) * target / Math.max(1, book.count - 1);
         rect(TRACK_LEFT, y - 1, x, y + 1, Color.BLACK);
         pen.setColor(Color.BLACK);
         c.drawCircle(x, y, 5, pen);
@@ -1088,6 +998,7 @@ public class Reader extends Activity
         rect(0, h - WIDE_PANEL, 525, h, -1);
         line(0, h - WIDE_PANEL, 525, h - WIDE_PANEL);
         float y = bottom - 18;
+
         for (int group = 0; group < 2; group++) {
           float left = group == 0 ? TONE_START : LAYOUT_START;
           mid(group == 0 ? "对比度" : "排版", left - 21, y, 9, 40);
@@ -1110,17 +1021,14 @@ public class Reader extends Activity
       wideBar();
     }
 
-    void wideBar()
-    {
+    void wideBar() {
       float bottom = h - WIDE_BAR;
       rect(0, bottom, 525, h, Color.WHITE);
       line(0, bottom, 525, bottom);
 
-      int[] ids = { R.drawable.ic_nx, R.drawable.ic_mp,    R.drawable.ic_nu,
-                    R.drawable.ic_n4, R.drawable.pdf_spin, R.drawable.ic_nq };
-      String[] names = { "目录",     "快速翻页",
-                         "页面显示", spread ? "单页" : "双页",
-                         "旋转",     "设置" };
+      int[] ids = {R.drawable.ic_nx, R.drawable.ic_mp, R.drawable.ic_nu, R.drawable.ic_n4,
+          R.drawable.pdf_spin, R.drawable.ic_nq};
+      String[] names = {"目录", "快速翻页", "页面显示", spread ? "单页" : "双页", "旋转", "设置"};
       for (int i = 0; i < ids.length; i++) {
         float x = (i + .5f) * WIDE_BUTTON;
         if (i == (mode == QUICK_JUMP ? 1 : mode == ORIENTATION ? 4 : 2))
@@ -1132,13 +1040,13 @@ public class Reader extends Activity
 
     static final float WIDE_BUTTON = 525f / 6;
 
-    void wideTap(float x, float y)
-    {
+    void wideTap(float x, float y) {
       if (y >= h - WIDE_BAR) {
-        switch ((int)(x / WIDE_BUTTON)) {
+        switch ((int) (x / WIDE_BUTTON)) {
           case 0:
             toc(false);
             break;
+
           case 1:
             if (mode == QUICK_JUMP)
               jump();
@@ -1147,6 +1055,7 @@ public class Reader extends Activity
               mode = QUICK_JUMP;
             }
             break;
+
           case 2:
             mode = mode == STYLE ? READING : STYLE;
             break;
@@ -1162,9 +1071,9 @@ public class Reader extends Activity
         }
       } else if (mode == STYLE && y >= h - WIDE_PANEL) {
         if (x >= TONE_START && x < TONE_START + CELL * 6)
-          pdfOption(true, (int)((x - TONE_START) / CELL));
+          pdfOption(true, (int) ((x - TONE_START) / CELL));
         else if (x >= LAYOUT_START && x < LAYOUT_START + CELL * 6)
-          pdfOption(false, (int)((x - LAYOUT_START) / CELL));
+          pdfOption(false, (int) ((x - LAYOUT_START) / CELL));
       } else if (mode == QUICK_JUMP && y >= h - 94) {
         if (y < h - 63) {
           if (x < 74)
@@ -1187,8 +1096,7 @@ public class Reader extends Activity
         mode = READING;
     }
 
-    void menu(Book.Entry e)
-    {
+    void menu(Book.Entry e) {
       header();
       if (mode != QUICK_JUMP)
         return;
@@ -1218,14 +1126,11 @@ public class Reader extends Activity
       mid(marked() ? "删除书签" : "添加书签", 461, h - 67, 12, 100);
     }
 
-    void toolbar()
-    {
+    void toolbar() {
       rect(0, h - 44, 525, h, -1);
       line(0, h - 44, 525, h - 44);
-      int[] icons = {
-        R.drawable.ic_nx, R.drawable.ic_mp, R.drawable.ic_nu, R.drawable.ic_nq
-      };
-      String[] titles = { "目录", "快速翻页", "字体排版", "阅读设置" };
+      int[] icons = {R.drawable.ic_nx, R.drawable.ic_mp, R.drawable.ic_nu, R.drawable.ic_nq};
+      String[] titles = {"目录", "快速翻页", "字体排版", "阅读设置"};
       if (book.pdf != null)
         titles[2] = "页面显示";
       for (int j = 0; j < 4; j++) {
@@ -1238,8 +1143,7 @@ public class Reader extends Activity
     }
 
     // 小节被折叠时，当前页标记和目录定位都跟随可见的父章节。
-    Book.Entry activeEntry()
-    {
+    Book.Entry activeEntry() {
       int index = current();
       Book.Entry active = book.entries.get(index);
       if (folded.isEmpty())
@@ -1258,15 +1162,13 @@ public class Reader extends Activity
     }
 
     // 先算整屏能放几行，再均分余高，避免墨水屏翻目录时出现半行。
-    void list(boolean focus)
-    {
+    void list(boolean focus) {
       visible.clear();
       int skip = 999;
       if (marks) {
         for (int a : bookmarks.all()) {
           int number = book.locate(a);
-          Book.Entry e =
-            new Book.Entry("书签 · 第 " + (number + 1) + " 页", number, 0);
+          Book.Entry e = new Book.Entry("书签 · 第 " + (number + 1) + " 页", number, 0);
           e.anchor = a;
           visible.add(e);
         }
@@ -1286,17 +1188,16 @@ public class Reader extends Activity
       tocPage = clamp(tocPage, 0, tocPageCount - 1);
     }
 
-    boolean branch(Book.Entry e)
-    {
+    boolean branch(Book.Entry e) {
       int i = book.entries.indexOf(e) + 1;
-      return i > 0 && i < book.entries.size() &&
-        book.entries.get(i).depth > e.depth;
+      return i > 0 && i < book.entries.size() && book.entries.get(i).depth > e.depth;
     }
 
-    float indent(Book.Entry e) { return 19 + Math.min(7, e.depth) * 21; }
+    float indent(Book.Entry e) {
+      return 19 + Math.min(7, e.depth) * 21;
+    }
 
-    void drawer()
-    {
+    void drawer() {
       list(false);
       float top = tocLayout.top;
       float first = top + TocLayout.HEADER;
@@ -1311,20 +1212,14 @@ public class Reader extends Activity
       line(0, first, width, first);
       float activeX = marks ? middle * 1.5f : middle * .5f;
       rect(activeX - 22, first - 2.5f, activeX + 22, first, Color.BLACK);
-      mid(readingOutline ? "正在读取目录…" : "目录",
-          middle * .5f,
-          top + 20,
-          marks ? 12 : 14,
-          144);
+      mid(readingOutline ? "正在读取目录…" : "目录", middle * .5f, top + 20, marks ? 12 : 14, 144);
       mid("书签", middle * 1.5f, top + 20, marks ? 14 : 12, 144);
 
       Book.Entry active = activeEntry();
       float limit = tocLayout.editing ? h - TocLayout.EDITOR : bottom;
       if (visible.isEmpty())
         mid("暂无书签", middle, (first + limit) / 2, 13, 300);
-      for (int j = 0;
-           j < tocLayout.rows && j + tocPage * tocLayout.rows < visible.size();
-           j++) {
+      for (int j = 0; j < tocLayout.rows && j + tocPage * tocLayout.rows < visible.size(); j++) {
         float edge = first + (j + 1) * tocLayout.row;
         if (edge > limit + .01f)
           break;
@@ -1338,25 +1233,15 @@ public class Reader extends Activity
         if (selected)
           icon(R.drawable.ic_f1, 330, y, 10);
         if (j + 1 < tocLayout.rows)
-          for (int k = 0; k < 334; k += 4)
-            rect(k, edge, k + 2, edge + .6f, 0xff888888);
+          for (int k = 0; k < 334; k += 4) rect(k, edge, k + 2, edge + .6f, 0xff888888);
       }
 
       line(0, bottom, width, bottom);
       if (tocLayout.editing) {
         line(0, limit, width, limit);
-        tocControl("面板高度",
-                   limit + 19.5f,
-                   tocLayout.percent,
-                   tocLayout.minPercent,
-                   100,
-                   "%");
-        tocControl("每页行数",
-                   limit + 58.5f,
-                   tocLayout.rows,
-                   TocLayout.MIN_ROWS,
-                   tocLayout.maxRows,
-                   " 行");
+        tocControl("面板高度", limit + 19.5f, tocLayout.percent, tocLayout.minPercent, 100, "%");
+        tocControl("每页行数", limit + 58.5f, tocLayout.rows, TocLayout.MIN_ROWS, tocLayout.maxRows,
+            " 行");
         mid("取消", 55, h - 18, 12, 104);
         mid("恢复默认", 167, h - 18, 12, 104);
         label("完成", 280, h - 18, 12, 104, true, Paint.Align.CENTER);
@@ -1365,6 +1250,7 @@ public class Reader extends Activity
         icon(R.drawable.ic_er, 113, h - 18, 16);
         mid((tocPage + 1) + "/" + tocPageCount, 167, h - 18, 11, 57);
         icon(R.drawable.ic_eq, 222, h - 18, 16);
+
         if (marks) {
           mid("关闭", 293, h - 18, 11, 76);
         } else {
@@ -1375,13 +1261,7 @@ public class Reader extends Activity
       }
     }
 
-    void tocControl(String name,
-                    float y,
-                    int value,
-                    int min,
-                    int max,
-                    String suffix)
-    {
+    void tocControl(String name, float y, int value, int min, int max, String suffix) {
       mid(name, 37, y, 11, 68);
       mid("−", 87, y, 17, 32);
       mid("+", 311, y, 17, 32);
@@ -1396,24 +1276,20 @@ public class Reader extends Activity
       c.drawCircle(x, y, 4, pen);
     }
 
-    void startTocEdit()
-    {
+    void startTocEdit() {
       int active = marks ? -1 : visible.indexOf(activeEntry());
-      tocLayout.anchor = active >= 0 && active / tocLayout.rows == tocPage
-                           ? active
-                           : tocPage * tocLayout.rows;
+      tocLayout.anchor =
+          active >= 0 && active / tocLayout.rows == tocPage ? active : tocPage * tocLayout.rows;
       tocLayout.editing = true;
     }
 
-    void editToc(float x, float y)
-    {
-      if (x >= TocLayout.WIDTH || y < h - TocLayout.EDITOR ||
-          (y >= h - TocLayout.FOOTER && x < 112)) {
+    void editToc(float x, float y) {
+      if (x >= TocLayout.WIDTH || y < h - TocLayout.EDITOR
+          || (y >= h - TocLayout.FOOTER && x < 112)) {
         tocLayout.restore();
       } else if (y >= h - TocLayout.FOOTER) {
         if (x < 224)
-          tocLayout.resize(
-            100, (int)((h - TocLayout.HEADER - TocLayout.FOOTER) / 34));
+          tocLayout.resize(100, (int) ((h - TocLayout.HEADER - TocLayout.FOOTER) / 34));
         else
           tocLayout.save();
       } else {
@@ -1423,23 +1299,19 @@ public class Reader extends Activity
         int max = height ? 100 : tocLayout.maxRows;
         if (x < 68)
           return;
-        int value = x < 105    ? current - 1
-                    : x >= 290 ? current + 1
-                    : x <= 241
-                      ? Math.round(min + (x - 111) * (max - min) / 124f)
-                      : current;
-        tocLayout.resize(height ? value : tocLayout.percent,
-                         height ? tocLayout.rows : value);
+        int value = x < 105 ? current - 1
+            : x >= 290      ? current + 1
+            : x <= 241      ? Math.round(min + (x - 111) * (max - min) / 124f)
+                            : current;
+        tocLayout.resize(height ? value : tocLayout.percent, height ? tocLayout.rows : value);
       }
 
       tocPage = tocLayout.anchor / tocLayout.rows;
       invalidate();
     }
 
-    void options(float y, String label, String[] names, int selected)
-    {
-      mid(
-        label.equals("字号") ? "字号 " + type.values[6] : label, 46, y, 12, 86);
+    void options(float y, String label, String[] names, int selected) {
+      mid(label.equals("字号") ? "字号 " + type.values[6] : label, 46, y, 12, 86);
       float width = 410f / names.length;
       for (int i = 0; i < names.length; i++) {
         float x = 90 + width * i;
@@ -1448,33 +1320,22 @@ public class Reader extends Activity
         line(x, y - 15, x, y + 15);
         line(x, y - 15, x + width, y - 15);
         line(x, y + 15, x + width, y + 15);
-        mid(names[i],
-            x + width / 2,
-            y,
-            label.equals("字号") && i > 0 && i < 6 ? 9 + 2 * i : 12,
+        mid(names[i], x + width / 2, y, label.equals("字号") && i > 0 && i < 6 ? 9 + 2 * i : 12,
             width - 4);
       }
       line(500, y - 15, 500, y + 15);
     }
 
-    final int[] pdfIcons = { R.drawable.pdf_auto,  R.drawable.pdf_manual,
-                             R.drawable.pdf_adapt, R.drawable.pdf_width,
-                             R.drawable.pdf_spin2, R.drawable.pdf_columns };
+    final int[] pdfIcons = {R.drawable.pdf_auto, R.drawable.pdf_manual, R.drawable.pdf_adapt,
+        R.drawable.pdf_width, R.drawable.pdf_spin2, R.drawable.pdf_columns};
 
-    void pdfPanel()
-    {
+    void pdfPanel() {
       rect(0, h - 187, 525, h, -1);
       line(0, h - 187, 525, h - 187);
 
       for (int rowIndex = 0; rowIndex < 2; rowIndex++) {
         float y = h - (rowIndex == 0 ? 155 : 103);
-        label(rowIndex == 0 ? "对比度" : "排　版",
-              70,
-              y,
-              12,
-              67,
-              false,
-              Paint.Align.RIGHT);
+        label(rowIndex == 0 ? "对比度" : "排　版", 70, y, 12, 67, false, Paint.Align.RIGHT);
         for (int j = 0; j < 6; j++) {
           float x = 76 + 68 * j;
           if (j == (rowIndex == 0 ? pdfContrast : pdfLayout.kind))
@@ -1496,8 +1357,7 @@ public class Reader extends Activity
       mid("旋转", 407, h - 64, 12, 58);
     }
 
-    void refreshPdf(int kind, int[] edges)
-    {
+    void refreshPdf(int kind, int[] edges) {
       pdfLayout = new PdfLayout(kind, 0, edges);
       zoom = 1;
       dx = dy = 0;
@@ -1507,12 +1367,11 @@ public class Reader extends Activity
       invalidate();
     }
 
-    void crop()
-    {
+    void crop() {
       LinearLayout rows = new LinearLayout(Reader.this);
       rows.setOrientation(LinearLayout.VERTICAL);
       int[] next = pdfLayout.margins.clone();
-      String[] labels = { "左", "上", "右", "下" };
+      String[] labels = {"左", "上", "右", "下"};
 
       for (int i = 0; i < 4; i++) {
         final int j = i;
@@ -1527,73 +1386,72 @@ public class Reader extends Activity
         seek.setProgress(next[j]);
         seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
           @Override
-          public void onProgressChanged(SeekBar s, int n, boolean user)
-          {
+          public void onProgressChanged(SeekBar s, int n, boolean user) {
             next[j] = n;
             t.setText("    " + labels[j] + "   " + n + "%");
           }
 
-          @Override public void onStartTrackingTouch(SeekBar s) {}
+          @Override
+          public void onStartTrackingTouch(SeekBar s) {}
 
-          @Override public void onStopTrackingTouch(SeekBar s) {}
+          @Override
+          public void onStopTrackingTouch(SeekBar s) {}
         });
 
         row.addView(t);
-        row.addView(
-          seek,
-          new LinearLayout.LayoutParams(
-            0, Math.round(50 * getResources().getDisplayMetrics().density), 1));
+        row.addView(seek,
+            new LinearLayout.LayoutParams(
+                0, Math.round(50 * getResources().getDisplayMetrics().density), 1));
         rows.addView(row);
       }
 
       new AlertDialog.Builder(Reader.this)
-        .setTitle("手动裁边")
-        .setView(rows)
-        .setNegativeButton("取消", null)
-        .setPositiveButton("应用", (dialog, k) -> refreshPdf(1, next))
-        .show();
+          .setTitle("手动裁边")
+          .setView(rows)
+          .setNegativeButton("取消", null)
+          .setPositiveButton("应用", (dialog, k) -> refreshPdf(1, next))
+          .show();
     }
 
-    void pdfTap(float x, float y)
-    {
+    void pdfTap(float x, float y) {
       if (y < h - 187) {
         mode = READING;
         return;
       }
       if (y < h - 82) {
         if (x >= 76 && x <= 484)
-          pdfOption(y < h - 129, clamp((int)((x - 76) / 68), 0, 5));
+          pdfOption(y < h - 129, clamp((int) ((x - 76) / 68), 0, 5));
       } else
         pdfCommand(x < 262 ? 0 : 1);
     }
 
-    void pdfOption(boolean toneRow, int i)
-    {
+    void pdfOption(boolean toneRow, int i) {
       if (toneRow) {
         if (i == 5) {
           new AlertDialog.Builder(Reader.this)
-            .setTitle("PDF 显示")
-            .setItems(new String[] { "放大", "缩小", "恢复原始显示" },
-                      (d, n) -> {
-                        if (n == 2) {
-                          pdfContrast = 2;
-                          prefs.edit().putInt("pdfContrast", 2).apply();
-                          tone();
-                          refreshPdf(2, PdfLayout.normal().margins);
-                        } else {
-                          zoom = Math.max(
-                            1, Math.min(3, zoom + (n == 0 ? .2f : -.2f)));
-                          dx = dy = 0;
-                          renderer.clear();
-                          go(page);
-                          mode = STYLE;
-                        }
-                      })
-            .show();
+              .setTitle("PDF 显示")
+              .setItems(new String[] {"放大", "缩小", "恢复原始显示"},
+                  (d, n) -> {
+                    if (n == 2) {
+                      pdfContrast = 2;
+                      prefs.edit().putInt("pdfContrast", 2).apply();
+                      tone();
+                      refreshPdf(2, PdfLayout.normal().margins);
+                    } else {
+                      zoom = Math.max(1, Math.min(3, zoom + (n == 0 ? .2f : -.2f)));
+                      dx = dy = 0;
+
+                      renderer.clear();
+                      go(page);
+                      mode = STYLE;
+                    }
+                  })
+              .show();
         } else {
           if (pdfContrast != i) {
             pdfContrast = i;
             prefs.edit().putInt("pdfContrast", i).apply();
+
             renderer.clear();
             go(page);
             mode = STYLE;
@@ -1604,17 +1462,17 @@ public class Reader extends Activity
           crop();
           return;
         }
+
         if (i == PdfLayout.COLUMNS && spread)
           return;
-        if (i == pdfLayout.kind && zoom == 1 && dx == 0 && dy == 0 &&
-            pdfLayout.column == 0)
+        if (i == pdfLayout.kind && zoom == 1 && dx == 0 && dy == 0 && pdfLayout.column == 0)
           return;
+
         refreshPdf(i, pdfLayout.margins);
       }
     }
 
-    void pdfCommand(int action)
-    {
+    void pdfCommand(int action) {
       if (action == 0) {
         if (pdfLayout.kind == PdfLayout.COLUMNS)
           pdfLayout = PdfLayout.normal();
@@ -1623,19 +1481,17 @@ public class Reader extends Activity
         mode = mode == ORIENTATION ? STYLE : ORIENTATION;
     }
 
-    float directionBottom() { return h - (wide() ? WIDE_BAR : 44); }
+    float directionBottom() {
+      return h - (wide() ? WIDE_BAR : 44);
+    }
 
-    void directionPanel()
-    {
+    void directionPanel() {
       float bottom = directionBottom(), cy = bottom - 26;
       rect(0, bottom - 52, 525, bottom, -1);
       line(0, bottom - 52, 525, bottom - 52);
 
-      int[] icons = { R.drawable.dir_gr,
-                      R.drawable.dir_go,
-                      R.drawable.dir_gq,
-                      R.drawable.dir_gp };
-      String[] names = { "竖屏", "左横屏", "倒竖屏", "右横屏" };
+      int[] icons = {R.drawable.dir_gr, R.drawable.dir_go, R.drawable.dir_gq, R.drawable.dir_gp};
+      String[] names = {"竖屏", "左横屏", "倒竖屏", "右横屏"};
       for (int i = 0; i < 4; i++) {
         float x = 62.5f + 100 * i;
         if (direction == i)
@@ -1649,8 +1505,7 @@ public class Reader extends Activity
       line(462.5f, cy - 16, 462.5f, cy + 16);
     }
 
-    void style()
-    {
+    void style() {
       if (book.pdf != null) {
         pdfPanel();
         return;
@@ -1659,27 +1514,18 @@ public class Reader extends Activity
       float top = h - 228;
       rect(0, top, 525, h, -1);
       line(0, top, 525, top);
-      options(h - 202,
-              "字体",
-              new String[] { "宋体",
-                             "黑体",
-                             type.heavy ? "加粗 ✓" : "加粗",
-                             type.justify ? "两端对齐" : "左对齐" },
-              type.serif ? 0 : 1);
-      options(h - 157,
-              "字号",
-              new String[] { "−", "Aa", "Aa", "Aa", "Aa", "Aa", "+" },
-              Arrays.binarySearch(new int[] { -1, 10, 12, 14, 16, 18 },
-                                  type.values[6]));
+      options(h - 202, "字体",
+          new String[] {
+              "宋体", "黑体", type.heavy ? "加粗 ✓" : "加粗", type.justify ? "两端对齐" : "左对齐"},
+          type.serif ? 0 : 1);
+      options(h - 157, "字号", new String[] {"−", "Aa", "Aa", "Aa", "Aa", "Aa", "+"},
+          Arrays.binarySearch(new int[] {-1, 10, 12, 14, 16, 18}, type.values[6]));
 
       int preset = 4;
       for (int i = 0; i < 4; i++)
         if (Arrays.equals(type.values, Typeset.PRESETS[i]))
           preset = i;
-      options(h - 112,
-              "排版",
-              new String[] { "博阅", "紧凑", "舒适", "大字", "自定义" },
-              preset);
+      options(h - 112, "排版", new String[] {"博阅", "紧凑", "舒适", "大字", "自定义"}, preset);
 
       icon(R.drawable.ic_hu, 34, h - 68, 17);
       mid("对比度", 70, h - 68, 13, 87);
@@ -1690,8 +1536,7 @@ public class Reader extends Activity
       mid(type.headings ? "分级标题" : "等大标题", 449, h - 68, 13, 118);
     }
 
-    void settings()
-    {
+    void settings() {
       float top = h - 298;
       rect(0, top, 525, h, -1);
       line(0, top, 525, top);
@@ -1702,8 +1547,8 @@ public class Reader extends Activity
         mid("−", 102, y, 18, 29);
         mid("+", 473, y, 18, 30);
         line(128, y, 390, y);
-        float x = 128 + 262f * (type.values[i] - Typeset.MIN[i]) /
-                          (Typeset.MAX[i] - Typeset.MIN[i]);
+        float x =
+            128 + 262f * (type.values[i] - Typeset.MIN[i]) / (Typeset.MAX[i] - Typeset.MIN[i]);
         rect(128, y - 1, x, y + 1, Color.BLACK);
         pen.setColor(Color.BLACK);
         c.drawCircle(x, y, 7, pen);
@@ -1718,16 +1563,14 @@ public class Reader extends Activity
       mid("完成", 437, h - 64, 12, 160);
     }
 
-    void change()
-    {
+    void change() {
       type.save(prefs);
       int anchor = readingAnchor;
       int panel = mode;
       reflow(anchor, panel);
     }
 
-    void adjust(float x, float y)
-    {
+    void adjust(float x, float y) {
       if (mode == CUSTOM_LAYOUT) {
         if (y < h - 298) {
           mode = READING;
@@ -1742,16 +1585,14 @@ public class Reader extends Activity
           return;
         }
 
-        int i = clamp((int)((y - h + 298) / 35), 0, 5);
+        int i = clamp((int) ((y - h + 298) / 35), 0, 5);
         if (x < 80)
           return;
-        int n =
-          x < 122   ? type.values[i] - 1
-          : x > 450 ? type.values[i] + 1
-          : x > 398
+        int n = x < 122 ? type.values[i] - 1
+            : x > 450   ? type.values[i] + 1
+            : x > 398
             ? type.values[i]
-            : Math.round(Typeset.MIN[i] +
-                         (x - 128) / 262 * (Typeset.MAX[i] - Typeset.MIN[i]));
+            : Math.round(Typeset.MIN[i] + (x - 128) / 262 * (Typeset.MAX[i] - Typeset.MIN[i]));
         type.values[i] = clamp(n, Typeset.MIN[i], Typeset.MAX[i]);
         change();
         return;
@@ -1777,9 +1618,10 @@ public class Reader extends Activity
 
       if (x < 90 || x > 500)
         return;
-      int r = clamp((int)((y - h + 225) / 45), 0, 2);
-      int cols = book.pdf == null ? new int[] { 4, 7, 5 }[r] : 4,
-          i = Math.min(cols - 1, (int)((x - 90) * cols / 410));
+
+      int r = clamp((int) ((y - h + 225) / 45), 0, 2);
+      int cols = book.pdf == null ? new int[] {4, 7, 5}[r] : 4,
+          i = Math.min(cols - 1, (int) ((x - 90) * cols / 410));
       if (r == 0) {
         if (i < 2)
           type.serif = i == 0;
@@ -1788,11 +1630,10 @@ public class Reader extends Activity
         else
           type.justify = !type.justify;
       } else if (r == 1) {
-        type.values[6] = clamp(i == 0   ? type.values[6] - 1
-                               : i == 6 ? type.values[6] + 1
-                                        : 8 + 2 * i,
-                               9,
-                               32);
+        type.values[6] = clamp(i == 0 ? type.values[6] - 1
+                : i == 6              ? type.values[6] + 1
+                                      : 8 + 2 * i,
+            9, 32);
       } else if (r == 2) {
         if (i == 4) {
           mode = CUSTOM_LAYOUT;
@@ -1803,8 +1644,7 @@ public class Reader extends Activity
       change();
     }
 
-    void click(float x, float y)
-    {
+    void click(float x, float y) {
       if (loading)
         return;
       if (book == null) {
@@ -1813,8 +1653,7 @@ public class Reader extends Activity
       }
 
       if (mode == READING) {
-        int action =
-          ReadingSettings.action(prefs.getInt("turn", 4), x / 525, y / h);
+        int action = ReadingSettings.action(prefs.getInt("turn", 4), x / 525, y / h);
         if (x > 465 && y < 65 && prefs.getBoolean("corner", true))
           mark();
         else if (action == 0) {
@@ -1827,6 +1666,7 @@ public class Reader extends Activity
           editToc(x, y);
           return;
         }
+
         if (x >= TocLayout.WIDTH || y < tocLayout.top)
           mode = READING;
         else if (y < tocLayout.top + TocLayout.HEADER)
@@ -1847,8 +1687,9 @@ public class Reader extends Activity
           } else
             mode = READING;
         } else {
-          int i = tocPage * tocLayout.rows +
-                  (int)((y - tocLayout.top - TocLayout.HEADER) / tocLayout.row);
+          int i = tocPage * tocLayout.rows
+              + (int) ((y - tocLayout.top - TocLayout.HEADER) / tocLayout.row);
+
           if (i < visible.size()) {
             Book.Entry t = visible.get(i);
             if (x < indent(t) + 12 && branch(t)) {
@@ -1869,7 +1710,7 @@ public class Reader extends Activity
         if (y < directionBottom() - 52)
           mode = READING;
         else if (x >= 62.5f && x < 462.5f)
-          selectDirection((int)((x - 62.5f) / 100));
+          selectDirection((int) ((x - 62.5f) / 100));
       } else if (wide()) {
         wideTap(x, y);
       } else if (y >= h - 44) {
@@ -1914,26 +1755,22 @@ public class Reader extends Activity
     }
 
     // 拖动时只预览章节和页码，松手后才提交跳转并渲染新页。
-    int progress(float x)
-    {
+    int progress(float x) {
       float left = wide() ? TRACK_LEFT : 58, right = wide() ? TRACK_RIGHT : 467;
-      return clamp(Math.round((x - left) / (right - left) * (book.count - 1)),
-                   0,
-                   book.count - 1);
+      return clamp(Math.round((x - left) / (right - left) * (book.count - 1)), 0, book.count - 1);
     }
 
-    @Override public boolean onTouchEvent(MotionEvent e)
-    {
+    @Override
+    public boolean onTouchEvent(MotionEvent e) {
       float x = e.getX() / u, y = e.getY() / u;
       if (e.getAction() == MotionEvent.ACTION_DOWN) {
         startX = x;
         startY = y;
       }
 
-      if (!loading && mode == QUICK_JUMP && startY > h - (wide() ? 94 : 126) &&
-          startY < h - (wide() ? 63 : 86) &&
-          startX >= (wide() ? TRACK_LEFT : 50) &&
-          startX <= (wide() ? TRACK_RIGHT : 475)) {
+      if (!loading && mode == QUICK_JUMP && startY > h - (wide() ? 94 : 126)
+          && startY < h - (wide() ? 63 : 86) && startX >= (wide() ? TRACK_LEFT : 50)
+          && startX <= (wide() ? TRACK_RIGHT : 475)) {
         if (e.getAction() == MotionEvent.ACTION_CANCEL) {
           preview = -1;
           invalidate();
@@ -1954,20 +1791,18 @@ public class Reader extends Activity
         float vx = x - startX, vy = y - startY;
         if (loading)
           return true;
-        if (!loading && book != null && mode == READING &&
-            (zoom > 1 ||
-             (book.pdf != null && pdfLayout.kind >= PdfLayout.WIDTH)) &&
-            (Math.abs(vx) > 12 || Math.abs(vy) > 12)) {
+
+        if (!loading && book != null && mode == READING
+            && (zoom > 1 || (book.pdf != null && pdfLayout.kind >= PdfLayout.WIDTH))
+            && (Math.abs(vx) > 12 || Math.abs(vy) > 12)) {
           dx += vx * u;
           dy = book.pdf != null ? Math.min(0, dy + vy * u) : dy + vy * u;
           renderer.clear();
           go(page);
-        } else if (mode == CONTENTS && !tocLayout.editing &&
-                   Math.abs(vy) > 35) {
+        } else if (mode == CONTENTS && !tocLayout.editing && Math.abs(vy) > 35) {
           tocPage += vy < 0 ? 1 : -1;
           invalidate();
-        } else if (!loading && book != null && mode == READING &&
-                   Math.abs(vx) > 45) {
+        } else if (!loading && book != null && mode == READING && Math.abs(vx) > 45) {
           if (prefs.getBoolean("swipe", true))
             turn(vx < 0 ? 1 : -1);
         } else

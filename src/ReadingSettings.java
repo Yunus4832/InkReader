@@ -7,32 +7,24 @@ import android.os.Bundle;
 import android.view.*;
 import android.widget.*;
 
-public class ReadingSettings extends Activity
-{
+public class ReadingSettings extends Activity {
   // 示意图和触摸判定共用九宫格，按行从左到右编码：0 菜单，1 上一页，2 下一页。
-  static final String[] MAPS = { "102102102",
-                                 "111000222",
-                                 "000102122",
-                                 "111102222",
-                                 "122102122" };
-  static final String[] NAMES = { "左右", "上下", "下半屏", "四角", "单手" };
+  static final String[] MAPS = {"102102102", "111000222", "000102122", "111102222", "122102122"};
+  static final String[] NAMES = {"左右", "上下", "下半屏", "四角", "单手"};
 
-  static int action(int scheme, float x, float y)
-  {
-    int col = Math.max(0, Math.min(2, (int)(x * 3)));
-    int row = Math.max(0, Math.min(2, (int)(y * 3)));
+  static int action(int scheme, float x, float y) {
+    int col = Math.max(0, Math.min(2, (int) (x * 3)));
+    int row = Math.max(0, Math.min(2, (int) (y * 3)));
     return MAPS[scheme].charAt(row * 3 + col) - '0';
   }
 
   SharedPreferences prefs;
 
-  int dp(int x)
-  {
+  int dp(int x) {
     return Math.round(x * getResources().getDisplayMetrics().density);
   }
 
-  TextView text(String s, int size)
-  {
+  TextView text(String s, int size) {
     TextView v = new TextView(this);
     v.setText(s);
     v.setTextColor(Color.BLACK);
@@ -43,8 +35,7 @@ public class ReadingSettings extends Activity
 
   LinearLayout body;
 
-  void section(String name)
-  {
+  void section(String name) {
     TextView v = text(name, 15);
     v.setBackgroundColor(0xffdedede);
     v.setPadding(dp(10), 0, 0, 0);
@@ -53,17 +44,14 @@ public class ReadingSettings extends Activity
     body.addView(v, lp);
   }
 
-  void toggle(String title, String key, boolean def)
-  {
+  void toggle(String title, String key, boolean def) {
     LinearLayout row = new LinearLayout(this);
     row.setGravity(Gravity.CENTER_VERTICAL);
 
     CheckBox check = new CheckBox(this);
-    check.setButtonTintList(
-      android.content.res.ColorStateList.valueOf(Color.BLACK));
+    check.setButtonTintList(android.content.res.ColorStateList.valueOf(Color.BLACK));
     check.setChecked(prefs.getBoolean(key, def));
-    check.setOnCheckedChangeListener(
-      (v, state) -> prefs.edit().putBoolean(key, state).apply());
+    check.setOnCheckedChangeListener((v, state) -> prefs.edit().putBoolean(key, state).apply());
 
     row.addView(check);
     row.addView(text(title, 15), new LinearLayout.LayoutParams(0, -1, 1));
@@ -75,22 +63,21 @@ public class ReadingSettings extends Activity
     body.addView(rule, -1, 1);
   }
 
-  @Override protected void onCreate(Bundle b)
-  {
+  @Override
+  protected void onCreate(Bundle b) {
     super.onCreate(b);
     prefs = getSharedPreferences("ink", 0);
     build();
   }
 
-  @Override public void onWindowFocusChanged(boolean f)
-  {
+  @Override
+  public void onWindowFocusChanged(boolean f) {
     super.onWindowFocusChanged(f);
     if (f)
       getWindow().getDecorView().setSystemUiVisibility(5894);
   }
 
-  void build()
-  {
+  void build() {
     LinearLayout root = new LinearLayout(this);
     root.setOrientation(LinearLayout.VERTICAL);
     root.setBackgroundColor(Color.WHITE);
@@ -117,8 +104,8 @@ public class ReadingSettings extends Activity
       View diagram = new View(this) {
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
 
-        @Override protected void onDraw(Canvas c)
-        {
+        @Override
+        protected void onDraw(Canvas c) {
           boolean active = prefs.getInt("turn", 4) == index;
           float l = dp(5), w = getWidth() - 2 * l, h = getHeight() - dp(34);
           c.translate(l, dp(3));
@@ -140,14 +127,12 @@ public class ReadingSettings extends Activity
 
             p.setColor(Color.BLACK);
             p.setTextSize(Math.min(dp(16), w * .22f));
-            String[] symbols = { "345", "147", "1357", "147", "345" };
+            String[] symbols = {"345", "147", "1357", "147", "345"};
             if (symbols[index].contains(String.valueOf(n)))
-              c.drawText(a == '0'   ? "≡"
-                         : a == '1' ? "‹"
-                                    : "›",
-                         x + w / 6,
-                         y + h / 6 + p.getTextSize() * .32f,
-                         p);
+              c.drawText(a == '0' ? "≡"
+                      : a == '1'  ? "‹"
+                                  : "›",
+                  x + w / 6, y + h / 6 + p.getTextSize() * .32f, p);
           }
 
           p.setStyle(Paint.Style.STROKE);
@@ -163,8 +148,7 @@ public class ReadingSettings extends Activity
       diagram.setContentDescription(NAMES[i]);
       diagram.setOnClickListener(v -> {
         prefs.edit().putInt("turn", index).apply();
-        for (int j = 0; j < 5; j++)
-          modes.getChildAt(j).invalidate();
+        for (int j = 0; j < 5; j++) modes.getChildAt(j).invalidate();
       });
       modes.addView(diagram, new LinearLayout.LayoutParams(0, -1, 1));
     }
@@ -186,22 +170,16 @@ public class ReadingSettings extends Activity
     TextView reset = text("恢复本页默认设置", 15);
     reset.setGravity(Gravity.CENTER);
     android.graphics.drawable.GradientDrawable bg =
-      new android.graphics.drawable.GradientDrawable();
+        new android.graphics.drawable.GradientDrawable();
     bg.setStroke(1, Color.BLACK);
     reset.setBackground(bg);
-    LinearLayout.LayoutParams lp =
-      new LinearLayout.LayoutParams(dp(220), dp(42));
+    LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(220), dp(42));
     lp.gravity = Gravity.CENTER_HORIZONTAL;
     lp.topMargin = dp(26);
     reset.setOnClickListener(v -> {
       SharedPreferences.Editor e = prefs.edit();
-      for (String k : new String[] { "turn",
-                                     "swipe",
-                                     "volume",
-                                     "reverse",
-                                     "corner",
-                                     "footer",
-                                     "divider" })
+      for (String k :
+          new String[] {"turn", "swipe", "volume", "reverse", "corner", "footer", "divider"})
         e.remove(k);
       e.apply();
       build();

@@ -24,11 +24,13 @@
 
 ## Java 格式
 
-项目使用 clang-format 的 Mozilla 预设，配置见 `.clang-format`。为保持章节匹配正则的可读性，关闭了长字符串自动拆分。格式化和检查分别运行以下命令，构建时无需安装 clang-format。
+使用 clang-format 的 Google 预设，缩进 2 个空格，目标行宽 100 列，长字符串不自动拆分。保留章节识别用的长正则表达式。方法或函数之间空一行，长方法内用空行分隔不同步骤，连续操作同一对象的语句放在一起。
+
+在仓库根目录运行以下命令。构建无需安装 clang-format。
 
 ```sh
-clang-format -i src/*.java
-clang-format --dry-run --Werror src/*.java
+clang-format -i src/*.java tests/*.java
+clang-format --dry-run --Werror src/*.java tests/*.java
 ```
 
 ## 构建
