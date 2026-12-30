@@ -1,0 +1,14 @@
+<resources>
+    <style name="InkTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:alertDialogTheme">@style/InkDialog</item>
+    </style>
+
+    <!-- 只绘制弹窗本身，避免墨水屏在弹出和关闭时刷新整片灰色遮罩。 -->
+    <style name="InkDialog" parent="@android:style/Theme.Material.Light.Dialog.Alert">
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowAnimationStyle">@null</item>
+        <item name="android:windowElevation">0dp</item>
+        <item name="android:windowBackground">@drawable/dialog_frame</item>
+        <item name="android:colorAccent">#000000</item>
+    </style>
+</resources>

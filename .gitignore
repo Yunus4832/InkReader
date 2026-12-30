@@ -1,0 +1,7 @@
+build/
+*.jks
+*.apk*
+*.keystore
+local.properties
+# 旧机提取的图标仅用于本地测试
+/res/drawable-nodpi/

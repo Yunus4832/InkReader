@@ -1,0 +1,4 @@
+Language: Java
+BasedOnStyle: Mozilla
+# 保留章节识别用的长正则表达式，避免拆成多个拼接字符串。
+BreakStringLiterals: false
